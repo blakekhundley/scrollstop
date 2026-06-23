@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScrollStop · scroll-stopping carousels, on brand</title>
+<style>
+  :root{
+    --bg:#08080b; --panel:#121219; --panel2:#1a1a24; --line:rgba(255,255,255,.09);
+    --txt:#f3f3f6; --mut:#9a9aa8; --accent:#ff5a3c; --accent2:#e01a22;
+    --grad:linear-gradient(120deg,#ff7a45,#e01a22);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--txt);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 500px at 70% -10%,rgba(224,26,34,.18),transparent 60%),radial-gradient(700px 500px at 10% 0,rgba(255,122,69,.10),transparent 55%);}
+  a{color:inherit}
+  .nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+    padding:14px 26px;background:rgba(8,8,11,.7);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .logo{font-weight:800;font-size:20px;letter-spacing:-.5px}
+  .logo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nav-r{display:flex;gap:10px;align-items:center}
+  .cmc{font-size:12.5px;color:var(--mut);text-decoration:none}
+  .cmc b{color:#fff}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;font-weight:700;font-size:14px;padding:11px 18px;color:#fff;background:var(--panel2)}
+  button.primary{background:var(--grad);color:#fff;box-shadow:0 8px 30px rgba(224,26,34,.35)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  button.sm{padding:8px 13px;font-size:13px}
+  button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .hero{max-width:980px;margin:0 auto;padding:74px 22px 26px;text-align:center}
+  .hero h1{font-size:clamp(34px,6vw,62px);line-height:1.02;letter-spacing:-2px;margin:0 0 16px;font-weight:850}
+  .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--mut);font-size:18px;max-width:620px;margin:0 auto 26px}
+  .hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .wrap{max-width:1180px;margin:0 auto;padding:30px 22px 90px}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:26px 4px 16px}
+  .sec-h h2{font-size:22px;margin:0;letter-spacing:-.5px}
+  .sec-h span{color:var(--mut);font-size:14px}
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .tpl{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--panel);cursor:pointer;transition:.18s transform,.18s box-shadow}
+  .tpl:hover{transform:translateY(-4px);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .tpl img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+  .tpl .ov{position:absolute;inset:auto 0 0 0;padding:14px 14px 13px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+  .tpl .ov h3{margin:0;font-size:16px}
+  .tpl .ov p{margin:3px 0 0;font-size:12px;color:#cfcfd6;line-height:1.35}
+  .tpl .use{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border:1px solid var(--line);font-size:12px;padding:6px 11px;opacity:0;transition:.18s}
+  .tpl:hover .use{opacity:1}
+  /* overlay */
+  .ovl{position:fixed;inset:0;z-index:100;background:rgba(4,4,7,.66);backdrop-filter:blur(7px);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}
+  .ovl.open{display:flex}
+  .modal{width:100%;max-width:860px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px 26px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  .modal h2{margin:0 0 2px;font-size:22px;letter-spacing:-.5px}
+  .modal .sub{color:var(--mut);font-size:13.5px;margin:0 0 18px}
+  .x{float:right;background:transparent;color:var(--mut);font-size:20px;padding:2px 8px}
+  label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#b9b9c4;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:var(--panel2);color:var(--txt)}
+  textarea{resize:vertical}
+  .row{display:flex;gap:14px;flex-wrap:wrap}.row>div{flex:1;min-width:160px}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .sw{width:32px;height:32px;border-radius:8px;border:2px solid transparent;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+  .sw.sel{border-color:#fff}
+  details{margin:6px 0 4px;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:var(--panel2)}
+  summary{cursor:pointer;font-size:13px;color:var(--mut);padding:8px 0}
+  .credit{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut);margin-top:12px;cursor:pointer}
+  .credit input{width:auto}
+  .ideas{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+  .idea{text-align:left;background:var(--panel2);border:1px solid var(--line);font-weight:500;color:var(--txt)}
+  .slidecard{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;background:var(--panel2)}
+  .slidecard .tag{font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase}
+  .prog{height:10px;border-radius:20px;background:var(--panel2);overflow:hidden;margin:8px 0 4px}
+  .prog>i{display:block;height:100%;width:0;background:var(--grad);transition:.4s width}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .tile{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2);position:relative}
+  .tile img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover}
+  .tile .ph{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;color:var(--mut);font-size:12px}
+  .tile .bar{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;font-size:12px;color:var(--mut)}
+  .muted{color:var(--mut);font-size:13px}
+  .err{color:#ff7a6c;font-size:13px;margin-top:10px;white-space:pre-wrap}
+  .hidden{display:none}
+  .carblock{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--panel2)}
+  .carblock h4{margin:0 0 8px;font-size:14px}
+  .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp 1s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ===== cinematic redesign ===== */
+  html.lenis,html.lenis body{height:auto}
+  .lenis.lenis-smooth{scroll-behavior:auto!important}
+  .lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+
+  /* hero */
+  .hero2{position:relative;min-height:94vh;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate}
+  .aurora{position:absolute;inset:-25%;z-index:-3;filter:blur(70px);opacity:.85;
+    background:
+      radial-gradient(38% 40% at 22% 30%,rgba(224,26,34,.55),transparent 60%),
+      radial-gradient(34% 38% at 78% 24%,rgba(255,122,69,.42),transparent 60%),
+      radial-gradient(42% 44% at 64% 78%,rgba(150,30,90,.40),transparent 62%),
+      radial-gradient(40% 40% at 30% 80%,rgba(60,40,180,.30),transparent 60%);
+    animation:drift 22s ease-in-out infinite alternate}
+  @keyframes drift{0%{transform:translate3d(-3%,-2%,0) scale(1.05) rotate(0deg)}50%{transform:translate3d(4%,3%,0) scale(1.15) rotate(8deg)}100%{transform:translate3d(-2%,4%,0) scale(1.08) rotate(-6deg)}}
+  .grain{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain .5s steps(3) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-6%,4%)}66%{transform:translate(4%,-6%)}100%{transform:translate(0,0)}}
+  /* the living wall of work */
+  .wall{position:absolute;inset:0;z-index:-2;display:flex;flex-direction:column;justify-content:center;gap:18px;
+    transform:perspective(1400px) rotateX(12deg) scale(1.18);transform-origin:center 38%;opacity:.32;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  .wall-row{display:flex;gap:18px;width:max-content;animation:marq 70s linear infinite;will-change:transform}
+  .wall-row.rev{animation-direction:reverse;animation-duration:90s}
+  .wall-row img{height:230px;aspect-ratio:4/5;width:auto;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  @keyframes marq{to{transform:translateX(-50%)}}
+  .hero2-scrim{position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 80% at 50% 45%,transparent 30%,rgba(8,8,11,.55) 70%,rgba(8,8,11,.92) 100%)}
+  .hero2-inner{max-width:920px;text-align:center;padding:30px 22px}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#ffd9cf;
+    border:1px solid rgba(255,122,69,.35);background:rgba(224,26,34,.10);padding:7px 15px;border-radius:999px;margin-bottom:22px;backdrop-filter:blur(6px)}
+  .hero2 h1{font-size:clamp(38px,7vw,78px);line-height:.98;letter-spacing:-2.4px;margin:0 0 18px;font-weight:850;text-shadow:0 6px 40px rgba(0,0,0,.4)}
+  .hero2 h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero2 p{color:#cfcfd8;font-size:clamp(16px,2.1vw,20px);max-width:600px;margin:0 auto 30px}
+  .hero2 .cta{display:flex;gap:13px;justify-content:center;flex-wrap:wrap}
+  button.lg{padding:15px 26px;font-size:15.5px;border-radius:13px}
+  button.primary.lg{box-shadow:0 10px 40px rgba(224,26,34,.45);animation:glow 3.4s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 10px 36px rgba(224,26,34,.38)}50%{box-shadow:0 14px 54px rgba(255,90,60,.62)}}
+  .mag{transition:transform .18s cubic-bezier(.2,.7,.2,1)}
+  .ticker{margin-top:34px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .ticker b{font-size:13px;font-weight:600;color:#b9b9c6;border:1px solid var(--line);background:rgba(255,255,255,.03);padding:7px 13px;border-radius:999px}
+  .ticker b i{color:#fff;font-style:normal;font-weight:800}
+  .scrollcue{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:var(--mut);font-size:12px;letter-spacing:.1em;text-transform:uppercase;animation:bob 2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translate(-50%,0);opacity:.5}50%{transform:translate(-50%,7px);opacity:1}}
+
+  /* scroll reveals */
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .85s cubic-bezier(.2,.7,.2,1),transform .85s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* gallery card upgrades (3D tilt set by JS via --rx/--ry) */
+  .gal{perspective:1200px}
+  .tpl{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
+  .tpl img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .tpl:hover img{transform:scale(1.07)}
+  .tpl .glint{position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.13) 50%,transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
+  .tpl:hover .glint{opacity:1}
+
+  /* how it works + closing band */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:8px}
+  .step{border:1px solid var(--line);border-radius:16px;padding:22px;background:linear-gradient(180deg,var(--panel),rgba(18,18,25,.4))}
+  .step .n{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.08em}
+  .step h3{margin:10px 0 6px;font-size:18px;letter-spacing:-.4px}
+  .step p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+  .band{position:relative;overflow:hidden;margin:70px auto 0;max-width:1180px;border-radius:24px;border:1px solid var(--line);
+    background:radial-gradient(120% 160% at 50% 0,rgba(224,26,34,.22),transparent 60%),var(--panel);text-align:center;padding:56px 24px}
+  .band h2{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:0 0 12px}
+  .band p{color:var(--mut);margin:0 0 24px}
+  .foot{margin-top:64px;padding-top:30px;border-top:1px solid var(--line);text-align:center}
+  .foot .logo{font-size:18px;margin-bottom:8px}
+  .foot p{color:var(--mut);font-size:14px;max-width:520px;margin:0 auto 14px}
+  .footlink{display:inline-block;font-size:14px;color:#cfcfd6;text-decoration:none;border:1px solid var(--line);padding:11px 18px;border-radius:999px;transition:.18s}
+  .footlink:hover{border-color:rgba(255,122,69,.5);background:rgba(224,26,34,.08);color:#fff}
+  .footlink b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  @media (prefers-reduced-motion: reduce){
+    .aurora,.grain,.wall-row,.scrollcue,button.primary.lg{animation:none!important}
+    .reveal{opacity:1;transform:none;transition:none}
+    .wall-row.rev{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="logo">Scroll<b>Stop</b></div>
+  <div class="nav-r">
+    <button class="ghost sm" id="bulkOpen">⚡ Bulk (up to 30)</button>
+    <button class="ghost sm" id="keyOpen">API key</button>
+    <a class="cmc" href="https://closingmorecases.com/?utm_source=scrollstop&utm_medium=tool&utm_campaign=scrollstop&utm_content=nav" target="_blank" rel="noopener">by <b>Closing More Cases</b> →</a>
+  </div>
+</div>
+
+<header class="hero2">
+  <div class="aurora"></div>
+  <div class="wall"><div class="wall-row" id="wallA"></div><div class="wall-row rev" id="wallB"></div></div>
+  <div class="grain"></div>
+  <div class="hero2-scrim"></div>
+  <div class="hero2-inner">
+    <div class="pill reveal">✨ 23 premium styles · bring your own AI key</div>
+    <h1 class="reveal">Scroll-stopping carousels,<br><span>perfectly on brand.</span></h1>
+    <p class="reveal">Pick a style, drop in a topic, and generate a full carousel, or a single post, in your brand colors, sized for every platform. Your AI key, your machine.</p>
+    <div class="cta reveal">
+      <button class="primary lg mag" id="startBtn">Browse 23 styles ↓</button>
+      <button class="ghost lg mag" id="bulkOpen2">⚡ Bulk generate</button>
+    </div>
+    <div class="ticker reveal" id="ticker"></div>
+  </div>
+  <div class="scrollcue">scroll</div>
+</header>
+
+<div class="wrap">
+  <div class="sec-h reveal"><h2>Choose a style</h2><span id="lookCount">click any to preview the full carousel</span></div>
+  <div class="gal" id="gallery"></div>
+
+  <div class="sec-h reveal" style="margin-top:64px"><h2>How it works</h2><span>topic in, on-brand posts out</span></div>
+  <div class="steps">
+    <div class="step reveal"><div class="n">01</div><h3>Pick a style</h3><p>23 premium looks. Click any to preview the full carousel, then start.</p></div>
+    <div class="step reveal"><div class="n">02</div><h3>Add your brand</h3><p>Name, handle, and accent color, or upload a logo to pull your palette automatically.</p></div>
+    <div class="step reveal"><div class="n">03</div><h3>Draft &amp; edit</h3><p>AI drafts the copy and caption. Tweak anything before you spend a single generation.</p></div>
+    <div class="step reveal"><div class="n">04</div><h3>Generate &amp; download</h3><p>Watch it render live, re-roll any slide, then download the zip. Single posts or carousels.</p></div>
+  </div>
+
+  <div class="band reveal">
+    <h2>Make a month of content in one sitting.</h2>
+    <p>Bulk-generate up to 30 carousels at once, each on-brand, each platform-sized.</p>
+    <button class="primary lg mag" id="bandBulk">⚡ Bulk generate now</button>
+  </div>
+
+  <footer class="foot reveal">
+    <div class="logo">Scroll<b>Stop</b></div>
+    <p>A free, open-source carousel generator. Bring your own AI key. Nothing leaves your machine.</p>
+    <a class="footlink" href="https://closingmorecases.com/?utm_source=scrollstop&utm_medium=tool&utm_campaign=scrollstop&utm_content=footer" target="_blank" rel="noopener">Built by <b>Closing More Cases</b> — get more patients with done-for-you marketing →</a>
+  </footer>
+</div>
+
+<!-- STUDIO -->
+<div class="ovl" id="studio" data-lenis-prevent><div class="modal">
+  <button class="x" data-close="studio">✕</button>
+  <h2 id="stTitle">Create a carousel</h2>
+  <p class="sub" id="stLook"></p>
+  <details id="brandWrap"><summary>Brand setup (name, handle, colors) — saved on this device</summary>
+    <div class="row"><div><label>Business name</label><input id="bizName" placeholder="Hundley Dental"></div>
+      <div><label>Social handle</label><input id="handle" placeholder="@hundleydental"></div></div>
+    <div class="row"><div><label>Industry / niche</label><input id="industry" placeholder="dental practice"></div>
+      <div><label>Voice</label><select id="voice"><option>bold</option><option>professional</option><option>playful</option><option>luxury</option></select></div></div>
+    <label>Accent color — upload a logo to pull colors, or pick</label>
+    <div class="row"><div style="flex:0"><input type="file" id="logo" accept="image/*"></div>
+      <div style="flex:0"><input type="color" id="accent" value="#e01a22" style="width:54px;height:42px;padding:2px"></div></div>
+    <div class="swatches" id="swatches"></div>
+  </details>
+  <div class="row"><div style="flex:3"><label>Topic</label><input id="topic" placeholder="why your Google ads aren't booking patients"></div>
+    <div style="flex:0;display:flex;align-items:flex-end"><button class="ghost" id="ideaBtn">💡 Ideas</button></div></div>
+  <div class="ideas hidden" id="ideaList"></div>
+  <div class="row"><div><label>Post type</label><select id="postType"><option value="carousel">Carousel (multi-slide)</option><option value="single">Single image post</option></select></div>
+    <div><label>Platform</label><select id="platform"></select></div>
+    <div style="flex:0" id="countWrap"><label>Slides</label><input id="count" value="6" style="width:70px"></div></div>
+  <div style="margin-top:16px"><button class="primary" id="draftBtn">Draft copy →</button></div>
+  <div class="err" id="stErr"></div>
+
+  <div id="draftStep" class="hidden">
+    <h2 style="margin-top:24px">Review &amp; edit copy</h2><p class="sub">Tweak before spending generations.</p>
+    <div id="slideEditors"></div>
+    <label>Caption</label><textarea id="caption" rows="5"></textarea>
+    <label class="credit"><input type="checkbox" id="creditS" checked> Add a small "Made with ScrollStop" line to the caption file</label>
+    <div style="margin-top:14px"><button class="primary" id="genBtn">Generate the deck →</button></div>
+  </div>
+
+  <div id="progStep" class="hidden">
+    <h2 style="margin-top:24px">Generating…</h2>
+    <div class="prog"><i id="bar"></i></div>
+    <p class="muted" id="progTxt"></p>
+    <div class="grid" id="tiles"></div>
+    <div style="margin-top:16px"><button id="dlBtn" disabled>⬇ Download zip</button></div>
+  </div>
+</div></div>
+
+<!-- BULK -->
+<div class="ovl" id="bulk" data-lenis-prevent><div class="modal">
+  <button class="x" data-close="bulk">✕</button>
+  <h2>Bulk generate <span style="color:var(--mut);font-size:15px">— up to <b id="maxBulk">30</b> carousels</span></h2>
+  <p class="sub">One topic per line. Uses your own Gemini key (free at aistudio.google.com/apikey).</p>
+  <details id="brandWrapB"><summary>Brand setup — saved on this device</summary>
+    <div class="row"><div><label>Business name</label><input id="bizNameB" placeholder="Hundley Dental"></div>
+      <div><label>Social handle</label><input id="handleB" placeholder="@hundleydental"></div></div>
+    <div class="row"><div><label>Industry</label><input id="industryB" placeholder="dental practice"></div>
+      <div><label>Voice</label><select id="voiceB"><option>bold</option><option>professional</option><option>playful</option><option>luxury</option></select></div>
+      <div style="flex:0"><label>Accent</label><input type="color" id="accentB" value="#e01a22" style="width:54px;height:42px;padding:2px"></div></div>
+  </details>
+  <label>Topics (one per line)</label>
+  <div style="display:flex;gap:8px;align-items:center;margin:0 0 8px">
+    <button class="ghost sm" id="genTopics">✨ Generate topics for me</button>
+    <input id="ideaCount" value="10" title="how many topics" style="width:62px">
+    <span class="muted" id="genTopicsState"></span></div>
+  <textarea id="topics" rows="8" placeholder="why your Google ads aren't booking patients&#10;5 things killing your new patient flow&#10;how to get more Google reviews"></textarea>
+  <div class="row"><div><label>Post type</label><select id="postTypeB"><option value="carousel">Carousel (multi-slide)</option><option value="single">Single image post</option></select></div>
+    <div><label>Style</label><select id="lookB"></select></div>
+    <div><label>Platform</label><select id="platformB"></select></div>
+    <div style="flex:0" id="countWrapB"><label>Slides each</label><input id="countB" value="6" style="width:80px"></div></div>
+  <label class="credit"><input type="checkbox" id="creditB" checked> Add a small "Made with ScrollStop" line to each caption file</label>
+  <div style="margin-top:16px"><button class="primary" id="bulkGen">⚡ Generate all →</button> <span class="muted" id="bulkCount"></span></div>
+  <div class="err" id="bulkErr"></div>
+  <div id="bulkProg" class="hidden">
+    <h2 style="margin-top:22px">Generating…</h2>
+    <div class="prog"><i id="barB"></i></div>
+    <p class="muted" id="progTxtB"></p>
+    <div id="bulkResults"></div>
+    <div style="margin-top:14px"><button id="dlBtnB" disabled>⬇ Download all (zip)</button></div>
+  </div>
+</div></div>
+
+<!-- LIGHTBOX (view a full example deck) -->
+<div class="ovl" id="lightbox" data-lenis-prevent><div class="modal" style="max-width:600px">
+  <button class="x" data-close="lightbox">✕</button>
+  <h2 id="lbTitle"></h2><p class="sub" id="lbBlurb"></p>
+  <div id="lbSlides" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px"></div>
+  <p class="muted" id="lbHint" style="margin:6px 2px 0">← swipe to see every slide</p>
+  <div style="margin-top:16px"><button class="primary" id="lbUse">Use this style →</button></div>
+</div></div>
+
+<!-- KEY -->
+<div class="ovl" id="keyOvl" data-lenis-prevent><div class="modal" style="max-width:520px">
+  <button class="x" data-close="keyOvl">✕</button>
+  <h2>Your Gemini API key</h2>
+  <p class="sub">Stored locally in this app's <code>.env</code> — never shared, never committed. Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com/apikey</a>.</p>
+  <input type="password" id="apiKey" placeholder="paste your key">
+  <div style="margin-top:14px"><button class="primary" id="saveKey">Save key</button> <span class="muted" id="keyState"></span></div>
+</div></div>
+
+<script src="/vendor/lenis.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
